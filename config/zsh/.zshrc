@@ -4,6 +4,17 @@
   if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
     source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
   fi
+
+export LANG=ko_KR.UTF-8
+export LC_ALL=ko_KR.UTF-8
+
+vclip() {
+   wl-paste --no-newline --type text/plain | wl-copy --type 'text/plain;charset=utf-8'
+}
+
+autoload -Uz bracketed-paste-magic
+zle -N bracketed-paste bracketed-paste-magic
+zstyle ':bracketed-paste-magic' active-widgets '*paste*'
   
   source /usr/share/cachyos-zsh-config/cachyos-config.zsh
   
@@ -25,8 +36,7 @@
   
   PATH=~/.local/bin:~/.cargo/bin:$PATH:~/.npm-packages/bin:~/.config/emacs/bin/:$(go env GOPATH)/bin
   
-  source /home/orka/.config/broot/launcher/bash/br
-  
+
   unset SSH_AGENT_PID
   if [ "${gnupg_SSH_AUTH_SOCK_by:-0}" -ne $$ ]; then
     export SSH_AUTH_SOCK="$(gpgconf --list-dirs agent-ssh-socket)"
@@ -36,6 +46,9 @@
   
   alias em="emacs -nw"
   alias ls="exa -al"
+  alias tt="taskwarrior-tui"
+  alias vi="nvim"
+  alias vim="nvim"
   
   # export ZELLIJ=zellij
   # export ZELLIJ_SESSION_NAME=main

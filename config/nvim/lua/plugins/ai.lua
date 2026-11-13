@@ -8,12 +8,14 @@ return {
       "nvim-lua/plenary.nvim",
       "MunifTanjim/nui.nvim",
       { "ColinKennedy/mega.cmdparse", dependencies = { "ColinKennedy/mega.logging" } },
+      "zbirenbaum/copilot.lua",
     },
     opts = {
-      provider = "claude",
+      provider = "copilot",
       providers = {
         claude = { api_key_name = "ANTHROPIC_API_KEY" },
         openai = { api_key_name = "OPENAI_API_KEY" },
+        copilot = { model = "gpt-6-luna" },
       },
       mode = "legacy",
       behaviour = {
