@@ -18,6 +18,7 @@ BUGWARRIOR = Path("/usr/bin/bugwarrior")
 VENV_PYTHON = Path.home() / ".local/share/bugwarrior-venv/bin/python"
 ENV_FILE = Path.home() / ".env"
 TASKRC = Path.home() / ".taskrc"
+NOTIFY_SEND = Path("/usr/bin/notify-send")
 ASSIGNEE = "jongho3.lee"
 RUNTIME_SUBDIR = "bugwarrior-jira"
 
@@ -189,6 +190,7 @@ def cleanup_closed_tasks(task: str, environment: dict[str, str]) -> None:
         cleanup = subprocess.run(
             [task, "rc.verbose=nothing", "+jira", f"status:{status}", action],
             env=environment,
+            input="all\n",
             capture_output=True,
             text=True,
             check=False,
@@ -197,10 +199,74 @@ def cleanup_closed_tasks(task: str, environment: dict[str, str]) -> None:
             raise RuntimeError("Unable to remove closed Jira tasks from Taskwarrior")
 
 
+def get_jira_tasks(
+    task: str, environment: dict[str, str]
+) -> dict[str, dict[str, object]]:
+    result = subprocess.run(
+        [task, "+jira", "export"],
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError("Unable to export Jira tasks from Taskwarrior")
+    try:
+        records = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise RuntimeError("Taskwarrior returned invalid Jira task data") from error
+    if not isinstance(records, list):
+        raise RuntimeError("Taskwarrior returned invalid Jira task data")
+
+    jira_tasks: dict[str, dict[str, object]] = {}
+    for record in records:
+        if not isinstance(record, dict):
+            raise RuntimeError("Taskwarrior returned an invalid Jira task record")
+        jira_id = record.get("jiraid")
+        if not isinstance(jira_id, str) or not jira_id:
+            raise RuntimeError("A Jira task is missing its Jira issue ID")
+        jira_tasks[jira_id] = record
+    return jira_tasks
+
+
+def notify_new_jira_tasks(
+    previous_tasks: dict[str, dict[str, object]],
+    current_tasks: dict[str, dict[str, object]],
+) -> None:
+    new_ids = sorted(current_tasks.keys() - previous_tasks.keys())
+    if not new_ids:
+        return
+    if not NOTIFY_SEND.is_file():
+        raise RuntimeError(f"Notification command not found: {NOTIFY_SEND}")
+
+    for jira_id in new_ids:
+        description = current_tasks[jira_id].get("description")
+        if not isinstance(description, str) or not description:
+            description = jira_id
+        result = subprocess.run(
+            [
+                str(NOTIFY_SEND),
+                "--app-name=Taskwarrior",
+                "--urgency=normal",
+                "--expire-time=10000",
+                f"New Jira ticket: {jira_id}",
+                description,
+            ],
+            check=False,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"notify-send exited with status {result.returncode}")
+
+
 def make_config(credentials: dict[str, str], taskrc_path: Path) -> str:
     query = (
-        f"assignee = '{ASSIGNEE}' AND resolution IS EMPTY "
+        f"assignee = '{ASSIGNEE}' "
+        "AND status NOT IN ('Resolved', 'Closed', 'Monitoring') "
+        "AND statusCategory != Done "
         'AND updated >= startOfDay("-3M")'
+    )
+    description_template = (
+        "{{ description | replace('[', '〈') | replace(']', '〉') }}"
     )
     return "\n".join(
         (
@@ -215,7 +281,7 @@ def make_config(credentials: dict[str, str], taskrc_path: Path) -> str:
             f"PAT = {toml_string(credentials['PAT'])}",
             f"query = {toml_string(query)}",
             'add_tags = ["jira"]',
-            "",
+            f"description_template = {toml_string(description_template)}",
         )
     )
 
@@ -250,6 +316,8 @@ def main() -> int:
             environment["TASKRC"] = str(taskrc_path)
             environment["BUGWARRIORRC"] = str(config_path)
             python = VENV_PYTHON if VENV_PYTHON.is_file() else Path(sys.executable)
+            task = None
+            jira_tasks_before = None
 
             if arguments[0] == "pull":
                 uda_result = subprocess.run(
@@ -269,6 +337,12 @@ def main() -> int:
                 ]
                 write_runtime_taskrc(taskrc_path, data_location, uda_lines)
 
+            if arguments[0] == "pull" and "--dry-run" not in arguments:
+                task = shutil.which("task")
+                if task is None:
+                    raise RuntimeError("Taskwarrior executable 'task' was not found")
+                jira_tasks_before = get_jira_tasks(task, environment)
+
             result = subprocess.run(
                 [str(python), str(BUGWARRIOR), *arguments],
                 env=environment,
@@ -278,10 +352,11 @@ def main() -> int:
                 return result.returncode
 
             if arguments[0] == "pull" and "--dry-run" not in arguments:
-                task = shutil.which("task")
-                if task is None:
-                    raise RuntimeError("Taskwarrior executable 'task' was not found")
+                if task is None or jira_tasks_before is None:
+                    raise RuntimeError("Unable to compare Jira tasks after synchronization")
                 cleanup_closed_tasks(task, environment)
+                jira_tasks_after = get_jira_tasks(task, environment)
+                notify_new_jira_tasks(jira_tasks_before, jira_tasks_after)
 
             return 0
     except (OSError, RuntimeError) as error:

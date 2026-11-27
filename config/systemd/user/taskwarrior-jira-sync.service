@@ -3,5 +3,6 @@ Description=Sync recent unresolved assigned Jira tasks into Taskwarrior
 
 [Service]
 Type=oneshot
+TimeoutStartSec=1min
 ExecStart=%h/.local/bin/bugwarrior pull --quiet
 UMask=0077

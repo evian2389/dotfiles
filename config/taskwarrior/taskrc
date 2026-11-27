@@ -33,6 +33,8 @@ uda.jiraissuetype.type=string
 uda.jiraissuetype.label=Issue Type
 uda.jirasummary.type=string
 uda.jirasummary.label=Jira Summary
+uda.taskurl.type=string
+uda.taskurl.label=URL
 uda.jiraurl.type=string
 uda.jiraurl.label=Jira URL
 uda.jiradescription.type=string
@@ -51,8 +53,11 @@ uda.jirasubtasks.type=string
 uda.jirasubtasks.label=Jira Subtasks
 uda.jiraparent.type=string
 uda.jiraparent.label=Jira Parent
-# taskwarrior-tui: open the selected Jira issue in Zen Browser
-uda.taskwarrior-tui.shortcuts.1=~/.config/taskwarrior-tui/shortcut-scripts/open-jira.sh
+# taskwarrior-tui: open the selected task URL in Zen Browser
+uda.taskwarrior-tui.shortcuts.1=~/.config/taskwarrior-tui/shortcut-scripts/open-url.sh
 uda.taskwarrior-tui.keyconfig.shortcut1=o
 uda.taskwarrior-tui.shortcuts.2=~/.config/taskwarrior-tui/shortcut-scripts/sync-jira.sh
 uda.taskwarrior-tui.keyconfig.shortcut2=S
+# taskwarrior-tui: show completed tasks and resolved Jira issues from the last 7 days
+uda.taskwarrior-tui.shortcuts.3=~/.config/taskwarrior-tui/shortcut-scripts/recent-completed.sh
+uda.taskwarrior-tui.keyconfig.shortcut3=R

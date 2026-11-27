@@ -1,0 +1,285 @@
+#!/usr/bin/env python3
+"""List recent Taskwarrior completions with recently updated resolved Jira issues."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode, urlsplit
+from urllib.request import Request, urlopen
+from typing import Any
+
+
+ENV_FILE = Path.home() / ".env"
+ISSUE_KEY = re.compile(r"\b[A-Z][A-Z0-9]+-\d+\b")
+JIRA_FIELDS = "key,summary,status,updated,resolutiondate"
+
+
+def load_jira_credentials() -> tuple[str, str]:
+    if not ENV_FILE.is_file():
+        raise RuntimeError(f"Missing Jira environment file: {ENV_FILE}")
+    if ENV_FILE.stat().st_mode & 0o077:
+        raise RuntimeError(f"{ENV_FILE} must not be readable by group or others")
+
+    required = {"JIRA_URL", "JIRA_PERSONAL_ACCESS_TOKEN", "JIRA_PERSONAL_TOKEN"}
+    values: dict[str, str] = {}
+    for line_number, line in enumerate(
+        ENV_FILE.read_text(encoding="utf-8").splitlines(), start=1
+    ):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith("export "):
+            stripped = stripped[7:].lstrip()
+
+        name, separator, _ = stripped.partition("=")
+        name = name.strip()
+        if not separator or name not in required:
+            continue
+
+        try:
+            parts = shlex.split(stripped, comments=True, posix=True)
+        except ValueError as error:
+            raise RuntimeError(
+                f"Malformed Jira entry in {ENV_FILE} at line {line_number}"
+            ) from error
+        if len(parts) != 1 or "=" not in parts[0]:
+            raise RuntimeError(
+                f"Malformed Jira entry in {ENV_FILE} at line {line_number}"
+            )
+        key, value = parts[0].split("=", 1)
+        values[key] = value
+
+    tokens = [
+        values[key]
+        for key in ("JIRA_PERSONAL_ACCESS_TOKEN", "JIRA_PERSONAL_TOKEN")
+        if values.get(key)
+    ]
+    if len(set(tokens)) > 1:
+        raise RuntimeError("Jira PAT variables in ~/.env do not match")
+    base_url = values.get("JIRA_URL", "").rstrip("/")
+    token = tokens[0] if tokens else ""
+    parsed_url = urlsplit(base_url)
+    if (
+        parsed_url.scheme != "https"
+        or not parsed_url.netloc
+        or parsed_url.username
+        or parsed_url.password
+    ):
+        raise RuntimeError("JIRA_URL must be an HTTPS Jira base URL")
+    if not token:
+        raise RuntimeError("Jira personal access token is missing from ~/.env")
+    return base_url, token
+
+
+def jira_get(url: str, token: str) -> dict[str, Any]:
+    request = Request(
+        url,
+        headers={"Accept": "application/json", "Authorization": f"Bearer {token}"},
+    )
+    try:
+        with urlopen(request, timeout=30) as response:
+            payload = json.loads(response.read())
+    except HTTPError as error:
+        raise RuntimeError(f"Jira API returned HTTP {error.code}") from error
+    except URLError as error:
+        raise RuntimeError(f"Jira API request failed: {error.reason}") from error
+    except json.JSONDecodeError as error:
+        raise RuntimeError("Jira API returned invalid JSON") from error
+    if not isinstance(payload, dict):
+        raise RuntimeError("Jira API returned an invalid response")
+    return payload
+
+
+def fetch_jira_issues(
+    base_url: str, token: str, assignee: str, days: int
+) -> list[dict[str, Any]]:
+    escaped_assignee = assignee.replace("\\", "\\\\").replace('"', '\\"')
+    jql = (
+        f'assignee = "{escaped_assignee}" AND status = "Resolved" '
+        f"AND updated >= -{days}d"
+    )
+    endpoint = f"{base_url}/rest/api/2/search"
+    issues: list[dict[str, Any]] = []
+    start_at = 0
+
+    while True:
+        query = urlencode(
+            {
+                "jql": jql,
+                "startAt": start_at,
+                "maxResults": 100,
+                "fields": JIRA_FIELDS,
+            }
+        )
+        payload = jira_get(f"{endpoint}?{query}", token)
+        page = payload.get("issues")
+        total = payload.get("total")
+        if not isinstance(page, list) or not isinstance(total, int):
+            raise RuntimeError("Jira API response is missing issue results")
+        if any(not isinstance(issue, dict) for issue in page):
+            raise RuntimeError("Jira API returned an invalid issue record")
+        issues.extend(page)
+        start_at += len(page)
+        if not page or start_at >= total:
+            return issues
+
+
+def fetch_completed_tasks(days: int) -> list[dict[str, Any]]:
+    task = shutil.which("task")
+    if task is None:
+        raise RuntimeError("Taskwarrior executable 'task' was not found")
+    result = subprocess.run(
+        [
+            task,
+            "rc.verbose=nothing",
+            "status:completed",
+            f"end.after:today-{days}d",
+            "export",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        detail = result.stderr.strip()
+        raise RuntimeError(
+            f"Taskwarrior export failed: {detail or result.returncode}"
+        )
+    try:
+        tasks = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise RuntimeError("Taskwarrior returned invalid JSON") from error
+    if not isinstance(tasks, list) or any(not isinstance(task, dict) for task in tasks):
+        raise RuntimeError("Taskwarrior returned an invalid task list")
+    return tasks
+
+
+def task_issue_keys(task: dict[str, Any]) -> set[str]:
+    jira_id = task.get("jiraid")
+    if isinstance(jira_id, str) and ISSUE_KEY.fullmatch(jira_id):
+        return {jira_id}
+
+    keys: set[str] = set()
+    for field in ("jiraurl", "taskurl", "description"):
+        value = task.get(field)
+        if isinstance(value, str):
+            keys.update(ISSUE_KEY.findall(value))
+    return keys
+
+
+def parse_date(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    normalized = value[:-1] + "+00:00" if value.endswith("Z") else value
+    try:
+        parsed = datetime.fromisoformat(normalized)
+    except ValueError:
+        try:
+            parsed = datetime.strptime(value, "%Y%m%dT%H%M%SZ").replace(
+                tzinfo=timezone.utc
+            )
+        except ValueError:
+            return None
+    if parsed.tzinfo is None:
+        parsed = parsed.astimezone()
+    return parsed.astimezone()
+
+
+def format_date(value: Any) -> str:
+    parsed = parse_date(value)
+    return parsed.strftime("%Y-%m-%d %H:%M") if parsed else "unknown date"
+
+
+def print_results(
+    base_url: str,
+    issues: list[dict[str, Any]],
+    tasks: list[dict[str, Any]],
+) -> None:
+    task_matches: dict[str, list[dict[str, Any]]] = {}
+    remaining_tasks: list[dict[str, Any]] = []
+    issue_keys = {
+        issue.get("key")
+        for issue in issues
+        if isinstance(issue.get("key"), str)
+    }
+
+    for task in tasks:
+        matches = task_issue_keys(task) & issue_keys
+        if matches:
+            for key in matches:
+                task_matches.setdefault(key, []).append(task)
+        else:
+            remaining_tasks.append(task)
+
+    print(
+        f"Jira resolved/updated in last 7 days: {len(issues)}; "
+        f"Taskwarrior completed in last 7 days: {len(tasks)}"
+    )
+    entries: list[tuple[datetime, str, dict[str, Any]]] = []
+    for issue in issues:
+        updated = issue.get("fields", {}).get("updated", "")
+        date = parse_date(updated) or datetime.min.replace(tzinfo=timezone.utc)
+        entries.append((date, "jira", issue))
+    for task in remaining_tasks:
+        date = parse_date(task.get("end")) or datetime.min.replace(
+            tzinfo=timezone.utc
+        )
+        entries.append((date, "task", task))
+    entries.sort(key=lambda entry: entry[0], reverse=True)
+
+    for _, source, record in entries:
+        if source == "jira":
+            key = record.get("key", "UNKNOWN")
+            fields = record.get("fields", {})
+            summary = fields.get("summary") or "(untitled Jira issue)"
+            status = fields.get("status", {}).get("name", "unknown")
+            print(f"{format_date(fields.get('updated'))} [JIRA] {key} [{status}] {summary}")
+            for task in task_matches.get(key, []):
+                task_id = task.get("id")
+                task_label = f"#{task_id} " if isinstance(task_id, int) and task_id else ""
+                description = task.get("description") or "(untitled task)"
+                print(f"    [TASKWARRIOR] {task_label}{description}")
+            if not task_matches.get(key):
+                print("    [TASKWARRIOR] no matching local task")
+            print(f"    {base_url}/browse/{key}")
+        else:
+            description = record.get("description") or "(untitled task)"
+            keys = sorted(task_issue_keys(record))
+            key_label = f" ({', '.join(keys)})" if keys else ""
+            print(
+                f"{format_date(record.get('end'))} [TASKWARRIOR]{key_label} "
+                f"{description}"
+            )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--assignee", default="jongho3.lee")
+    parser.add_argument("--days", type=int, default=7)
+    args = parser.parse_args()
+    if args.days < 1:
+        parser.error("--days must be at least 1")
+
+    try:
+        base_url, token = load_jira_credentials()
+        issues = fetch_jira_issues(base_url, token, args.assignee, args.days)
+        tasks = fetch_completed_tasks(args.days)
+        print_results(base_url, issues, tasks)
+    except (OSError, RuntimeError, ValueError) as error:
+        print(f"taskwarrior-jira-resolved: {error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

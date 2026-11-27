@@ -3,7 +3,7 @@
 ## taskwarrior-tui 사용법
 
 - `c`를 누르고 `jira` context를 선택하면 Jira 작업만 보입니다. 전체 작업으로 돌아가려면 context를 해제하거나 `task context none`을 실행합니다.
-- Jira 작업 하나를 선택한 뒤 `o`를 누르면 Zen Browser 새 탭에서 이슈가 열립니다.
+- 일반 작업은 `task <ID> modify taskurl:<URL>`로 URL을 지정하고, 선택한 뒤 `o`를 누르면 Zen Browser 새 탭에서 열립니다. `taskurl`이 비어 있으면 기존 Jira 작업 호환을 위해 `jiraurl`을 사용하며, HTTP(S) URL을 지원합니다.
 - `Shift+S`는 Jira 동기화를 systemd에 비동기로 요청합니다. taskwarrior-tui는 바로 돌아오고, 이후 Taskwarrior 데이터베이스 변경을 감지해 동기화 완료 시 목록을 자동 갱신합니다. 변경 감지는 최대 1분 내 보정되며, 즉시 확인하려면 `r`을 누릅니다. 선택한 한 건만이 아니라 설정된 Jira 조회 전체를 갱신합니다.
 
 ## 데이터 흐름
@@ -22,6 +22,7 @@ Wrapper는 `~/.env`에서 Jira 인증 정보를 읽으며 PAT를 저장소나 �
 ## 자동 실행
 
 - `taskwarrior-jira-sync.timer`는 로그인 후 1분 뒤 시작하고 30분마다 Jira를 동기화합니다.
+- 동기화 전후 Taskwarrior의 Jira 이슈를 비교해 새로 추가된 티켓만 데스크톱 알림으로 표시합니다. 기존 티켓의 변경이나 dry-run은 알림을 보내지 않습니다.
 - `taskwarrior-reminder.timer`는 매분 확인하여 due/scheduled 시각 1시간 전과 해당 시각에 데스크톱 알림을 보냅니다. 날짜만 지정된 일정은 현지 시간 09:00으로 처리합니다. 사용자 정의 `reminder` UDA는 지정한 시각에 알립니다.
 
 ```sh
@@ -38,8 +39,7 @@ journalctl --user -u taskwarrior-jira-sync.service
 
 | 런타임 경로 | 저장소 소스 |
 | --- | --- |
-| `~/.local/bin/bugwarrior` | `~/dotfiles/.local/bin/bugwarrior` |
-| `~/.local/bin/taskwarrior-reminder` | `~/dotfiles/.local/bin/taskwarrior-reminder` |
+| `~/.local/bin` | `~/dotfiles/.local/bin` |
 | `~/.taskrc` | `~/dotfiles/config/taskwarrior/taskrc` |
 | `~/.config/taskwarrior-tui/shortcut-scripts` | `~/dotfiles/config/taskwarrior-tui/shortcut-scripts` |
 | `~/.config/systemd/user/taskwarrior-{jira-sync,reminder}.{service,timer}` | `~/dotfiles/config/systemd/user/` |
