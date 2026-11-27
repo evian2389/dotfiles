@@ -1,1 +1,0 @@
-/home/jongho3/lg_dotfiles/files/local-bin/waybar-restart.sh
