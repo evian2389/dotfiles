@@ -1,0 +1,13 @@
+[Unit]
+Description=Set Bluetooth adapter device class to wrist watch
+Wants=bluetooth.service
+After=bluetooth.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/usr/bin/udevadm settle --timeout=30
+ExecStart=/home/jongho3/dotfiles/.local/bin/bt-device-type.sh watch
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

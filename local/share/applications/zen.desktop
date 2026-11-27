@@ -1,0 +1,29 @@
+[Desktop Entry]
+Name=Zen Browser
+GenericName=Web Browser
+Comment=A fast, private and secure web browser built to improve your day-to-day experience.
+Exec=env MOZ_ENABLE_WAYLAND=0 zen-browser %u
+Icon=zen-browser
+Type=Application
+MimeType=application/json;application/pdf;application/rdf+xml;application/rss+xml;application/x-xpinstall;application/xhtml+xml;application/xml;audio/flac;audio/ogg;audio/webm;image/avif;image/gif;image/jpeg;image/png;image/svg+xml;image/webp;text/html;text/xml;video/ogg;video/webm;x-scheme-handler/chrome;x-scheme-handler/http;x-scheme-handler/https;x-scheme-handler/mailto;
+StartupWMClass=zen
+Categories=Network;WebBrowser;
+StartupNotify=true
+Terminal=false
+Actions=new-window;new-blank-window;new-private-window;profilemanager;
+
+[Desktop Action new-window]
+Exec=env MOZ_ENABLE_WAYLAND=0 zen-browser %u
+Name=New Window
+
+[Desktop Action new-blank-window]
+Exec=env MOZ_ENABLE_WAYLAND=0 zen-browser --blank-window %u
+Name=New Blank Window
+
+[Desktop Action new-private-window]
+Exec=env MOZ_ENABLE_WAYLAND=0 zen-browser --private-window %u
+Name=New Private Window
+
+[Desktop Action profilemanager]
+Exec=env MOZ_ENABLE_WAYLAND=0 zen-browser --ProfileManager %u
+Name=Open Profile Manager

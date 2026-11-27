@@ -133,7 +133,8 @@ binds {
     //Mod+M { spawn "mpv $(wl-paste)"; }
     Mod+M { spawn "sh" "-c" "mpv $(wl-paste)"; }
     Mod+Y hotkey-overlay-title="File Manager: Yazi" { spawn "ghostty" "-e" "yazi"; }
-    Mod+Period hotkey-overlay-title="Herdr GPUI" { spawn "/home/jongho3/.config/niri/niri_run_or_raise.sh" "so.pen.herdr-gpui" "herdr-gpui"; }
+    Mod+Shift+B hotkey-overlay-title="Bluetooth TUI: bluetui" { spawn "ghostty" "-e" "bluetui"; }
+    Mod+Period hotkey-overlay-title="Herdr App" { spawn "/home/jongho3/.config/niri/niri_run_or_raise.sh" "herdr-app" "herdr-app"; }
     
     // Standard Niri Controls
     Mod+Q hotkey-overlay-title="Close Window" { close-window; }

@@ -1,0 +1,1 @@
+/home/jongho3/dotfiles/config/niri/niri_run_or_raise.sh
