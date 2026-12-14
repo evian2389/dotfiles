@@ -5,6 +5,14 @@
     source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
   fi
 
+source ~/.env
+
+lime-export-api-key() {
+  local lime_api_key
+  lime_api_key="$(pass show ai/LIME_API_KEY)" || return
+  export LIME_API_KEY="$lime_api_key"
+}
+
 export LANG=ko_KR.UTF-8
 export LC_ALL=ko_KR.UTF-8
 
