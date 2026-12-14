@@ -20,7 +20,7 @@ desc = "Bunny bookmark menu"
 
 [[mgr.prepend_keymap]]
 on   = [ "o" ]
-run  = 'shell --orphan -- ghostty -e bookokrat "$0"'
+run  = 'shell --orphan -- ghostty -e bookokrat %h'
 desc = "Open hovered file in Bookokrat window"
 
 [[mgr.prepend_keymap]]
@@ -35,7 +35,7 @@ desc = "Open hovered directory/file in Zed"
 
 [[mgr.prepend_keymap]]
 on   = [ "u", "m" ]
-run  = 'shell "udiskie-umount $0" --confirm'
+run  = 'shell --interactive -- udiskie-umount %h'
 desc = "Unmount selected device"
 
 [[mgr.prepend_keymap]]
@@ -45,38 +45,19 @@ desc = "Create a tab and enter the hovered directory"
 
 [[mgr.prepend_keymap]]
 on   = [ "t", "t" ]
-run  = 'shell "if [ -d \"$1\" ]; then TARGET=\"$1\"; else TARGET=\"$(dirname \"$1\")\"; fi; zellij action new-tab --cwd \"$TARGET\"" --orphan'
+run  = 'shell --orphan -- if [ -d %h ]; then TARGET=%h; else TARGET=$(dirname -- %h); fi; zellij action new-tab --cwd "$TARGET"'
 desc = "Open parent directory of hovered item in Zellij tab"
-
-# [[mgr.prepend_keymap]]
-# on   = [ "t", "t" ]
-# run  = 'shell "zellij action new-tab --cwd \"$1\"" --confirm'
-# desc = "Open hovered directory in a new Zellij tab"
-#
-
 
 [[mgr.prepend_keymap]]
 on = [ "c", "a" ]
-run = [
-    # 1. Yazi 내장 input 컴포넌트로 사용자 입력을 받습니다.
-    # 입력을 마치면 그 값이 자동으로 내장 변수($0)에 담겨 다음 shell 명령으로 넘어갑니다.
-    'input "Compress to zip name (without extension): "',
-
-    # 2. 넘겨받은 입력값($0)과 선택된 파일들($@)을 7z 명령으로 압축합니다.
-    'shell "7z a -tzip \"\$0.zip\" \"\$@\"" --confirm'
-]
+run = '''
+shell --block -- bash -c 'if [ "$#" -eq 1 ]; then name=$(basename -- "$1"); else name=$(basename -- "$PWD"); fi; read -e -i "$name" -p "ZIP name (without extension): " name || exit; 7z a -tzip "$name.zip" "$@"' -- %s
+'''
 desc = "Compress selected items to ZIP using 7z"
 
 [[mgr.prepend_keymap]]
 on = [ "c", "x" ]
-run = '''
-shell '
-    for file in "$@"; do
-        out_dir="${file%.*}"
-        7z x "$file" -o"$out_dir"
-    done
-' --confirm
-'''
+run = 'shell --interactive -- for file in %s; do out_dir="${file%.*}"; 7z x "$file" -o"$out_dir"; done'
 desc = "Extract selected archives into separate folders using 7z"
 
 [[mgr.prepend_keymap]]
@@ -103,6 +84,6 @@ shell --block -- sh -c '
             read -r _
             ;;
     esac
-' compare "$@"
+' compare %s
 '''
 desc = "Compare two marked files"
