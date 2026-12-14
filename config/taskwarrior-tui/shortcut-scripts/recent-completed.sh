@@ -12,8 +12,16 @@ terminal="$(command -v alacritty)" || {
     exit 127
 }
 
+# taskwarrior-tui appends the selected task's UUID; pass through only flags.
+args=()
+for arg in "$@"; do
+    if [[ ! "$arg" =~ ^[[:xdigit:]]{8}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{12}$ ]]; then
+        args+=("$arg")
+    fi
+done
+
 nohup "$terminal" \
     --hold \
     --title "Recent completed issues and tasks" \
-    -e "$report" \
+    -e "$report" ${args[@]+"${args[@]}"} \
     >/dev/null 2>&1 </dev/null &

@@ -58,6 +58,44 @@ uda.taskwarrior-tui.shortcuts.1=~/.config/taskwarrior-tui/shortcut-scripts/open-
 uda.taskwarrior-tui.keyconfig.shortcut1=o
 uda.taskwarrior-tui.shortcuts.2=~/.config/taskwarrior-tui/shortcut-scripts/sync-jira.sh
 uda.taskwarrior-tui.keyconfig.shortcut2=S
-# taskwarrior-tui: show completed tasks and resolved Jira issues from the last 7 days
+# taskwarrior-tui R: completed tasks and resolved Jira issues from the last 7 days
 uda.taskwarrior-tui.shortcuts.3=~/.config/taskwarrior-tui/shortcut-scripts/recent-completed.sh
 uda.taskwarrior-tui.keyconfig.shortcut3=R
+# TUI filter preset on f (patched binary in ~/.local/bin): toggles the jdone
+# report in-TUI; press f again to switch back. p is a spare preset slot.
+uda.taskwarrior-tui.filter-preset-1=jdone
+uda.taskwarrior-tui.keyconfig.filter-preset-1=f
+uda.taskwarrior-tui.keyconfig.filter-preset-2=p
+
+# Local-only completion for Jira-imported tasks (Jira tickets are never touched).
+# The on-modify hook rewrites `done` on tasks with a jiraid UDA to +localdone
+# (+localdoneat), because bugwarrior reopens completed tasks while the upstream
+# issue is still unresolved. Lists below hide +localdone; `task jiradone` shows them.
+uda.localdoneat.type=date
+uda.localdoneat.label=Local Done
+report.list.filter=status:pending -localdone
+report.next.filter=(status:pending or status:waiting) -localdone
+report.jiradone.description=Locally done Jira tasks (+localdone)
+report.jiradone.columns=id,jiraid,jirastatus,jirasummary,project,localdoneat
+report.jiradone.labels=ID,Jira,Status,Summary,Project,Done
+report.jiradone.sort=localdoneat-,jiraid+
+report.jiradone.filter=+localdone
+
+# TUI shortcut 4 (F): R-style report plus locally done (+localdone) Jira tasks.
+# J is not usable for shortcuts: the default page-down=J is matched first.
+# (One-key in-TUI filter views are impossible in TUI 0.27: the report filter is
+# cached at startup and contexts can only narrow it, never widen.)
+# In-TUI filtered views use the basic filter way: / Ctrl-U (clear) then Up to
+# recall a history filter (jdone combined view / recent completions), Enter to
+# apply, Esc to go back. filter.history is pre-seeded for single-Up recall.
+uda.taskwarrior-tui.shortcuts.4=~/.config/taskwarrior-tui/shortcut-scripts/jira-localdone.sh
+uda.taskwarrior-tui.keyconfig.shortcut4=F
+# TUI report menu on E (rEport) is an alternative way to switch to jdone;
+# default R is taken by shortcut3 (J is page-down).
+uda.taskwarrior-tui.keyconfig.report-menu=E
+# In-TUI combined view: recent completions + locally done Jira tasks
+report.jdone.description=Recent completions + locally done Jira tasks
+report.jdone.columns=id,end,localdoneat,jiraid,jirastatus,project,description.truncated_count
+report.jdone.labels=ID,Completed,LocalDone,Jira,Status,Project,Description
+report.jdone.sort=end-,localdoneat-
+report.jdone.filter=(status:completed end.after:today-7d) or (+localdone)

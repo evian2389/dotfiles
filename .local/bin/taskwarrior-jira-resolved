@@ -134,18 +134,12 @@ def fetch_jira_issues(
             return issues
 
 
-def fetch_completed_tasks(days: int) -> list[dict[str, Any]]:
+def fetch_tasks(*filters: str) -> list[dict[str, Any]]:
     task = shutil.which("task")
     if task is None:
         raise RuntimeError("Taskwarrior executable 'task' was not found")
     result = subprocess.run(
-        [
-            task,
-            "rc.verbose=nothing",
-            "status:completed",
-            f"end.after:today-{days}d",
-            "export",
-        ],
+        [task, "rc.verbose=nothing", *filters, "export"],
         capture_output=True,
         text=True,
         check=False,
@@ -162,6 +156,14 @@ def fetch_completed_tasks(days: int) -> list[dict[str, Any]]:
     if not isinstance(tasks, list) or any(not isinstance(task, dict) for task in tasks):
         raise RuntimeError("Taskwarrior returned an invalid task list")
     return tasks
+
+
+def fetch_completed_tasks(days: int) -> list[dict[str, Any]]:
+    return fetch_tasks("status:completed", f"end.after:today-{days}d")
+
+
+def fetch_localdone_tasks() -> list[dict[str, Any]]:
+    return fetch_tasks("+localdone")
 
 
 def task_issue_keys(task: dict[str, Any]) -> set[str]:
@@ -204,6 +206,7 @@ def print_results(
     base_url: str,
     issues: list[dict[str, Any]],
     tasks: list[dict[str, Any]],
+    localdone_tasks: list[dict[str, Any]] | None = None,
 ) -> None:
     task_matches: dict[str, list[dict[str, Any]]] = {}
     remaining_tasks: list[dict[str, Any]] = []
@@ -221,10 +224,25 @@ def print_results(
         else:
             remaining_tasks.append(task)
 
-    print(
+    with_localdone = localdone_tasks is not None
+    localdone_list = localdone_tasks or []
+    localdone_matches: dict[str, list[dict[str, Any]]] = {}
+    remaining_localdone: list[dict[str, Any]] = []
+    for task in localdone_list:
+        matches = task_issue_keys(task) & issue_keys
+        if matches:
+            for key in matches:
+                localdone_matches.setdefault(key, []).append(task)
+        else:
+            remaining_localdone.append(task)
+
+    header = (
         f"Jira resolved/updated in last 7 days: {len(issues)}; "
         f"Taskwarrior completed in last 7 days: {len(tasks)}"
     )
+    if with_localdone:
+        header += f"; Local done (+localdone): {len(localdone_list)}"
+    print(header)
     entries: list[tuple[datetime, str, dict[str, Any]]] = []
     for issue in issues:
         updated = issue.get("fields", {}).get("updated", "")
@@ -249,7 +267,15 @@ def print_results(
                 task_label = f"#{task_id} " if isinstance(task_id, int) and task_id else ""
                 description = task.get("description") or "(untitled task)"
                 print(f"    [TASKWARRIOR] {task_label}{description}")
-            if not task_matches.get(key):
+            if with_localdone:
+                for task in localdone_matches.get(key, []):
+                    task_id = task.get("id")
+                    task_label = (
+                        f"#{task_id} " if isinstance(task_id, int) and task_id else ""
+                    )
+                    description = task.get("description") or "(untitled task)"
+                    print(f"    [LOCALDONE] {task_label}{description}")
+            if not task_matches.get(key) and not localdone_matches.get(key):
                 print("    [TASKWARRIOR] no matching local task")
             print(f"    {base_url}/browse/{key}")
         else:
@@ -261,11 +287,38 @@ def print_results(
                 f"{description}"
             )
 
+    if with_localdone and remaining_localdone:
+        remaining_localdone.sort(
+            key=lambda task: parse_date(task.get("localdoneat"))
+            or datetime.min.replace(tzinfo=timezone.utc),
+            reverse=True,
+        )
+        print()
+        print(
+            f"Local done (+localdone), not yet resolved in Jira: "
+            f"{len(remaining_localdone)}"
+        )
+        for task in remaining_localdone:
+            description = task.get("description") or "(untitled task)"
+            keys = sorted(task_issue_keys(task))
+            key_label = f" ({', '.join(keys)})" if keys else ""
+            task_id = task.get("id")
+            task_label = f"#{task_id} " if isinstance(task_id, int) and task_id else ""
+            print(
+                f"{format_date(task.get('localdoneat'))} [LOCALDONE]{key_label} "
+                f"{task_label}{description}"
+            )
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assignee", default="jongho3.lee")
     parser.add_argument("--days", type=int, default=7)
+    parser.add_argument(
+        "--with-localdone",
+        action="store_true",
+        help="Also include locally done (+localdone) Jira tasks",
+    )
     args = parser.parse_args()
     if args.days < 1:
         parser.error("--days must be at least 1")
@@ -274,7 +327,8 @@ def main() -> int:
         base_url, token = load_jira_credentials()
         issues = fetch_jira_issues(base_url, token, args.assignee, args.days)
         tasks = fetch_completed_tasks(args.days)
-        print_results(base_url, issues, tasks)
+        localdone = fetch_localdone_tasks() if args.with_localdone else None
+        print_results(base_url, issues, tasks, localdone)
     except (OSError, RuntimeError, ValueError) as error:
         print(f"taskwarrior-jira-resolved: {error}", file=sys.stderr)
         return 1
