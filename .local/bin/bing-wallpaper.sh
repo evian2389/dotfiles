@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Bing daily wallpapers -> random pick for swaywardlock background reload-cmd.
 # Uses the official Bing API (reachable since the LGE CA is trusted in the system store).
-# Usage: bing-wallpaper.sh            (echo random path now; kick off sync in background if due)
-#        bing-wallpaper.sh --sync     (download all pending, foreground)
+# Usage: bing-wallpaper.sh            (echo random pick now; kick off sync in background if due)
+#        bing-wallpaper.sh --sync     (download pending + prune, foreground)
 #        bing-wallpaper.sh --pick     (echo one random path only)
 set -u
 DIR="$HOME/Pictures/wallpapers"
 STAMP="$DIR/.bing-last-sync"
 MARKETS=(ko-KR en-US ja-JP)          # 3 markets x 16 days, deduped by image id
 SYNC_INTERVAL=$((6 * 3600))          # re-check feeds at most every 6h
+KEEP=7                               # bing images to keep (newest by mtime)
 
 sync() {
     local market idx url id out
@@ -26,6 +27,14 @@ sync() {
         done
     done
     touch "$STAMP"
+    prune
+}
+
+prune() {
+    # SSD wear guard: keep only the newest KEEP bing images (user's own
+    # images in DIR are never touched)
+    find "$DIR" -maxdepth 1 -name 'bing-*.jpg' -type f -printf '%T@ %p\n' 2>/dev/null |
+        sort -rn | tail -n +$((KEEP + 1)) | cut -d' ' -f2- | xargs -r rm -f
 }
 
 pick() {
