@@ -3,8 +3,27 @@
 # lock event - but only if the session is still locked by then; if the
 # user already unlocked and is working, the pending timer is skipped.
 # niri wakes the monitors on the next input automatically.
+# SW_DPMS_DELAY overrides the 300 s default (diagnostics).
+LOG="${SW_DPMS_LOG:-/tmp/lock-screen.log}"
+log() { echo "$(date +%T) [$$] $*" >> "$LOG"; }
 DIR="$(cd "$(dirname "$0")" && pwd)"
+if pgrep -x swaywardlock > /dev/null 2>&1; then
+    log "already locked - skip (a redundant swaywardlock attempt would wake the dpms'd monitors)"
+    exit 0
+fi
+log "lock: spawning swaywardlock"
 "$DIR/swaywardlock" -f
-( sleep 300
-  pgrep -x swaywardlock > /dev/null 2>&1 && niri msg action power-off-monitors
+log "lock: swaywardlock returned, rc=$? (daemonized)"
+DELAY="${SW_DPMS_DELAY:-300}"
+(
+    log "subshell: sleeping ${DELAY}s"
+    sleep "$DELAY"
+    if pgrep -x swaywardlock > /dev/null 2>&1; then
+        log "subshell: still locked -> dpms off"
+        niri msg action power-off-monitors >> "$LOG" 2>&1
+        log "subshell: dpms done rc=$?"
+    else
+        log "subshell: skip - swaywardlock not running (unlocked)"
+    fi
 ) &
+log "lock: subshell spawned pid=$!"
