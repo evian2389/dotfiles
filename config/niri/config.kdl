@@ -130,8 +130,8 @@ binds {
     Mod+Shift+D hotkey-overlay-title="App Launcher: Root (Polkit)" { spawn "fuzzel" "--launch-prefix=pkexec"; }
     Mod+V hotkey-overlay-title="Audio Mixer: wiremix" { spawn "pwvucontrol"; }
     Mod+Ctrl+V hotkey-overlay-title="Audio Mixer: pavucontrol" { spawn "pwvucontrol"; }
-    Mod+Ctrl+L hotkey-overlay-title="Lock Screen" { spawn "swaywardlock" "-f"; }
-    Mod+I hotkey-overlay-title="Lock Screen" { spawn "swaywardlock" "-f"; }
+    Mod+Ctrl+L hotkey-overlay-title="Lock Screen" { spawn "/home/jongho3/dotfiles/.local/bin/lock-screen.sh"; }
+    Mod+I hotkey-overlay-title="Lock Screen" { spawn "/home/jongho3/dotfiles/.local/bin/lock-screen.sh"; }
     //Mod+M { spawn "mpv $(wl-paste)"; }
     Mod+M { spawn "sh" "-c" "mpv $(wl-paste)"; }
     Mod+Y hotkey-overlay-title="File Manager: Yazi" { spawn "ghostty" "-e" "yazi"; }
