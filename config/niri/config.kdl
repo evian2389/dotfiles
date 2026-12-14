@@ -4,6 +4,7 @@ prefer-no-csd
 
 // --- Startup Services ---
 spawn-sh-at-startup "dbus-update-activation-environment --all"
+spawn-sh-at-startup "if [ -x /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 ]; then exec /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1; fi"
 spawn-sh-at-startup "gnome-keyring-daemon --start --components=secrets"
 spawn-at-startup "xwayland-satellite"
 spawn-at-startup "fcitx5" "-d"
@@ -126,10 +127,11 @@ binds {
 
     // Launcher: Fuzzel (Guix home)
     Mod+D hotkey-overlay-title="App Launcher: Fuzzel" { spawn "fuzzel"; }
+    Mod+Shift+D hotkey-overlay-title="App Launcher: Root (Polkit)" { spawn "fuzzel" "--launch-prefix=pkexec"; }
     Mod+V hotkey-overlay-title="Audio Mixer: wiremix" { spawn "pwvucontrol"; }
     Mod+Ctrl+V hotkey-overlay-title="Audio Mixer: pavucontrol" { spawn "pwvucontrol"; }
-    Mod+Ctrl+L hotkey-overlay-title="Lock Screen" { spawn "hyprlock"; }
-    Mod+I hotkey-overlay-title="Lock Screen" { spawn "hyprlock"; }
+    Mod+Ctrl+L hotkey-overlay-title="Lock Screen" { spawn "swaywardlock" "-f"; }
+    Mod+I hotkey-overlay-title="Lock Screen" { spawn "swaywardlock" "-f"; }
     //Mod+M { spawn "mpv $(wl-paste)"; }
     Mod+M { spawn "sh" "-c" "mpv $(wl-paste)"; }
     Mod+Y hotkey-overlay-title="File Manager: Yazi" { spawn "ghostty" "-e" "yazi"; }
@@ -176,6 +178,7 @@ binds {
     Mod+Shift+F hotkey-overlay-title="Maximize Column" { maximize-column; }
     Mod+F hotkey-overlay-title="Fullscreen Window" { fullscreen-window; }
     Mod+C hotkey-overlay-title="Center Column" { center-column; }
+    Mod+Shift+C hotkey-overlay-title="Log Converter" { spawn "/home/jongho3/.config/niri/niri_run_or_raise.sh" "logconverter_w.exe" "env WINEPREFIX=/home/jongho3/.wine-logconverter WINEDEBUG=-all wine start /unix /home/jongho3/workspace/tools/update_logconverter/LogConverter_w.exe"; }
 
     // Resizing
     Mod+BracketLeft  hotkey-overlay-title="Narrow Column" { set-column-width "-10%"; }
