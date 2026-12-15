@@ -1,0 +1,39 @@
+# shikane — Wayland 출력 자동 프로파일 (niri wlr-output-management 연동)
+# 데몬은 niri spawn-at-startup 으로 실행. 회의실 TV 첫 연결 후 아래 형식으로
+# meeting-room 프로파일을 추가한다 (niri msg --json outputs 로 TV의
+# make/model/serial 확인):
+#
+# [[profile]]
+# name = "meeting-room"
+#
+#     [[profile.output]]
+#     search = [ "n=HDMI-A-1", "v=<TV make>", "m=<TV model>", "s=<TV serial>" ]
+#     enable = true
+#     mode = "1920x1080"
+#     position = "0,0"
+#     scale = 1.0
+#
+#     [[profile.output]]
+#     search = "n=eDP-1"
+#     enable = true
+#     position = "1920,0"
+#     scale = 1.0
+#
+# 검색 규칙은 배열 내 전부 AND 매칭 + mode(지원하지 않으면 매칭 실패)가
+# 이중 안전장치. 수동 전환은 niri Mod+Shift+M (display-menu.sh).
+
+[[profile]]
+name = "desk"
+
+    [[profile.output]]
+    search = [ "n=HDMI-A-1", "v=LG Electronics", "m=LG HDR WQHD", "s=0x00081B88" ]
+    enable = true
+    mode = "3440x1440@59.973Hz"
+    position = "0,0"
+    scale = 1.0
+
+    [[profile.output]]
+    search = "n=eDP-1"
+    enable = true
+    position = "3440,0"
+    scale = 1.0

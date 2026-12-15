@@ -11,6 +11,7 @@ spawn-at-startup "fcitx5" "-d"
 spawn-at-startup "waysunset"
 spawn-at-startup "waybar"
 spawn-at-startup "hypridle"
+spawn-at-startup "/home/jongho3/.cargo/bin/shikane"
 spawn-at-startup "swww-daemon"
 spawn-sh-at-startup "swww img ~/.config/niri/wallpaper.jpg"
 spawn-sh-at-startup "~/.nix-profile/bin/hyprlax ~/.config/niri/wallpaper.jpg"
@@ -131,6 +132,7 @@ binds {
     Mod+V hotkey-overlay-title="Audio Mixer: wiremix" { spawn "pwvucontrol"; }
     Mod+Ctrl+V hotkey-overlay-title="Audio Mixer: pavucontrol" { spawn "pwvucontrol"; }
     Mod+Ctrl+L hotkey-overlay-title="Lock Screen" { spawn "/home/jongho3/dotfiles/.local/bin/lock-screen.sh"; }
+    Mod+Shift+M hotkey-overlay-title="Display: 해상도 메뉴 (1080p/원본)" { spawn "/home/jongho3/dotfiles/.local/bin/display-menu.sh"; }
     Mod+I hotkey-overlay-title="Lock Screen" { spawn "/home/jongho3/dotfiles/.local/bin/lock-screen.sh"; }
     //Mod+M { spawn "mpv $(wl-paste)"; }
     Mod+M { spawn "sh" "-c" "mpv $(wl-paste)"; }
@@ -323,15 +325,17 @@ input {
 }
 
  // --- Outputs ---
-output "HDMI-A-1" {
-    scale 1.0
-    position x=0 y=0
-}
-
-output "eDP-1" {
-    scale 1.0
-    position x=3440 y=0
-}
+// 모드/배치는 shikane(~/.config/shikane/config.toml)이 관리. 여기서 지정하면
+// hotplug마다 niri가 되돌려 shikane 프로파일과 충돌하므로 비활성화.
+//output "HDMI-A-1" {
+//    scale 1.0
+//    position x=0 y=0
+//}
+//
+//output "eDP-1" {
+//    scale 1.0
+//    position x=3440 y=0
+//}
 
 // --- Environment ---
 environment {
