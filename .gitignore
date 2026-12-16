@@ -1,0 +1,88 @@
+# .gitignore — untracked 상태로 방치된 런타임/로컬 전용 파일들.
+# tracked 파일은 ignore되지 않음. 나중에 트래킹하려면 해당 줄을 지우면 됨.
+
+# --- 잡다한 루트 파일 ---
+/0001-lge-init.patch
+/Untitled
+
+# --- .local/bin: 로컬 전용 도구/스크립트 (회사 작업용, 개인 레포 미관리) ---
+.local/bin/EncryptLGE
+.local/bin/__pycache__/
+.local/bin/adatask
+.local/bin/bootburn-ccrc.sh
+.local/bin/build-ccrc.sh
+.local/bin/build-gen6.sh
+.local/bin/compiledb
+.local/bin/cpFile_from_HU_ethernet.sh
+.local/bin/cpFile_to_HU_ethernet.sh
+.local/bin/cron-script.sh
+.local/bin/ethernet_copy_file.sh
+.local/bin/git-commit-msg-hook.sh
+.local/bin/git-tag-add.sh
+.local/bin/git-tag-get-info.sh
+.local/bin/herdr-reviewr
+.local/bin/hermes
+.local/bin/mcp-atlassian
+.local/bin/mcp-atlassian-env
+.local/bin/mount-ccrc-vbee.sh
+.local/bin/nemoclaw
+.local/bin/niri_run_or_raise.sh
+.local/bin/openshell
+.local/bin/orch
+.local/bin/pi
+.local/bin/python-grpc-tools-protoc
+.local/bin/python3.11
+.local/bin/rpi
+.local/bin/serial-connect.sh
+.local/bin/sshHU_debug.sh
+.local/bin/uv
+.local/bin/uvx
+.local/bin/waybar-restart.sh
+
+# --- 패치 파일 (임시 보관) ---
+/config/0001-use-DMS.patch
+
+# --- 앱 상태/캐시/다운로드된 런타임 ---
+/config/broot/launcher/
+/config/broot/skins/
+/config/doom/modules/
+/config/fish/fish_variables
+/config/github-copilot/
+/config/helix/runtime
+/config/taskwarrior/hooks/
+/config/yazi/-.png
+/config/yazi/plugins/file-extra-metadata.yazi/README.md
+
+# --- herdr 런타임 상태 (자동 생성) ---
+/config/herdr/.plugins.lock
+/config/herdr/config-gpui.lock
+/config/herdr/config-gpui.toml
+/config/herdr/herdr-client.log
+/config/herdr/herdr-server.log
+/config/herdr/herdr.sock.agent
+/config/herdr/plugins.json
+/config/herdr/plugins/
+/config/herdr/release-notes.json
+/config/herdr/session-snapshots/
+/config/herdr/session.json
+
+# --- niri 설정 변형/백업 ---
+/config/niri/config.kdl.dan
+/config/niri/config.kdl.local
+
+# --- 로컬 전용 유닛/테스트 파일 ---
+/config/nvim/lua/plugins/ccrc-clangd.lua
+/config/systemd/user/data-orka-vbee0.automount
+/config/systemd/user/data-orka-vbee0.mount
+/config/systemd/user/deeptutor.service
+/config/systemd/user/rclone-notes-sync.service
+/config/systemd/user/rclone-notes-sync.timer
+/config/wlogout/layout-test.json
+
+# --- 기타 로컬 데이터 ---
+/data/
+/system/
+
+# --- 공통 잡동사니 ---
+*.swp
+*~
