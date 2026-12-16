@@ -32,7 +32,7 @@ ring-indicator {
     colors {
         state "input" ring="#00aa84ff" line="#007d6fff" inside="#111826ff" text="#ffffffff"
         key-highlight "#82dcccff"
-        separator "#111826ff"
+        separator "#00000000"   // 하이라이트 양끝 구분선 - 투명(없앰)
         bs-highlight "#01ccffff"
         layout bg="#111826ff" border="#00aa84ff" text="#ffffffff"
     }
