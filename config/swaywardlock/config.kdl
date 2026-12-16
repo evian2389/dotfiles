@@ -40,33 +40,34 @@ ring-indicator {
 // 시계/날짜 라벨 — 120pt. label 기본 halign/valign은 Center, position.y는
 // 텍스트 중심을 화면 중앙 기준 위로(양수) 이동. 링은 px 고정이라 모니터별로
 // 링 아래 가용 높이가 달라(HDMI 590px / eDP 410px) output 매칭으로 배치 분리:
-// HDMI는 시계·날짜 모두 링 아래, eDP는 시계만 링 아래(날짜는 링 위).
+// 시계(120pt)를 링 바로 아래에 두고 날짜(96pt, 20% 축소)를 그 아래에
+// 배치 — 두 모니터 모두 링 아래 "시간→날짜" 순서.
 label output="HDMI-A-1" {
     text "$TIME12"
     font "Cantarelle Regular 120"
     color "#ffffff"
-    position 0 281
+    position 0 250
 }
 
 label output="HDMI-A-1" {
     text "cmd[update:60000] date +'%A, %d %B'"
-    font "Cantarelle Regular 120"
+    font "Cantarelle Regular 96"
     color "#ffffff"
-    position 0 527
+    position 0 455
 }
 
 label output="eDP-1" {
     text "$TIME12"
     font "Cantarelle Regular 120"
     color "#ffffff"
-    position 0 245
+    position 0 240
 }
 
 label output="eDP-1" {
     text "cmd[update:60000] date +'%A, %d %B'"
-    font "Cantarelle Regular 120"
+    font "Cantarelle Regular 96"
     color "#ffffff"
-    position 0 -255
+    position 0 435
 }
 
 animations {
