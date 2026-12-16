@@ -39,7 +39,7 @@ ring-indicator {
 
 label {
     text "$TIME12"
-    font "Cantarelle Regular 28"
+    font "Cantarelle Regular 120"
     color "#ffffff"
     position 0 190
 }
