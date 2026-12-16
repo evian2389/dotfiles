@@ -40,21 +40,21 @@ ring-indicator {
 // 시계/날짜 라벨 — 공통(모든 출력 동일 적용, output 프로퍼티 없음).
 // label 기본 halign/valign은 Center. position.y는 화면 중앙 기준이며
 // 양수=위, 음수=아래 (소스 canvas.rs place(): y - position.y).
-// 배치(위→아래): 시간(120pt) → 날짜(96pt) → 링. 링 상단은 중앙에서
+// 배치(위→아래): 시간(140pt) → 날짜(80pt) → 링. 링 상단은 중앙에서
 // 위로 130px(radius 120 + 두께 절반)이므로 그 위에 10px 간격으로 적층.
-// eDP(1080p) 기준 시간 상단 여유 약 30px.
+// eDP(1080p) 기준 시간 상단 여유 약 20px.
 label {
     text "$TIME12"
-    font "Cantarelle Regular 120"
+    font "Cantarelle Regular 140"
     color "#ffffff"
-    position 0 410
+    position 0 400
 }
 
 label {
     text "cmd[update:60000] date +'%A, %d %B'"
-    font "Cantarelle Regular 96"
+    font "Cantarelle Regular 80"
     color "#ffffff"
-    position 0 220
+    position 0 210
 }
 
 animations {
