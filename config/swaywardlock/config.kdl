@@ -23,10 +23,10 @@ background {
 
 ring-indicator {
     style "swayward"
-    glow 12
+    glow 44
     radius 144
     thickness 24
-    position 0 -60   // 중앙에서 아래로 60px (양수=위 규칙)
+    position 0 -160   // 중앙에서 아래로 60px (양수=위 규칙)
     show-caps-lock-text false
     font "Cantarelle Regular"
     colors {
