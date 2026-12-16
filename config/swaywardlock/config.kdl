@@ -1,0 +1,59 @@
+// Converted from swaylock(config) by contrib/swaylock-to-kdl, then
+// hand-merged the swaylock-effects options the converter cannot carry over:
+//   screenshots              -> background { screenshot; }
+//   effect-blur=7x5          -> background { blur { passes 7; offset 5.0; } }
+//   effect-vignette=0.5:0.5  -> no swaywardlock equivalent (dropped)
+//   clock/timestr            -> label { text "$TIME12"; }
+//   datestr                  -> label { text "cmd[update:60000] date ..."; }
+// Later: ring style "swayward" + animations from the README demo
+//   (docs/screenshots/ring-demo.webp), and its background picture extracted
+//   from the demo video (720p source, upscaled to 3440x1440).
+
+general {
+    ignore-empty-input
+}
+
+background {
+    // Bing daily wallpapers: random pick every lock. bing-wallpaper.sh fetches
+    // UHD images (3 markets x 16 days, deduped; pool grows ~2-3/day) and is
+    // reachable because the LGE CA is trusted in the system store.
+    reload-cmd "~/dotfiles/.local/bin/bing-wallpaper.sh"
+    fit "cover"
+}
+
+ring-indicator {
+    style "swayward"
+    glow 12
+    radius 120
+    thickness 20
+    show-caps-lock-text false
+    font "Cantarelle Regular"
+    colors {
+        state "input" ring="#00aa84ff" line="#007d6fff" inside="#111826ff" text="#ffffffff"
+        key-highlight "#82dcccff"
+        separator "#111826ff"
+        bs-highlight "#01ccffff"
+        layout bg="#111826ff" border="#00aa84ff" text="#ffffffff"
+    }
+}
+
+label {
+    text "$TIME12"
+    font "Cantarelle Regular 28"
+    color "#ffffff"
+    position 0 190
+}
+
+label {
+    text "cmd[update:60000] date +'%A, %d %B'"
+    font "Cantarelle Regular 14"
+    color "#ffffff"
+    position 0 140
+}
+
+animations {
+    ring-colors    { duration-ms 250; curve "ease-out-cubic"; }
+    ring-highlight { duration-ms 180; curve "ease-out-cubic"; }
+    ring-appear    { duration-ms 250; curve "ease-out-cubic"; }
+    ring-wrong     { duration-ms 450; curve "linear"; }
+}
