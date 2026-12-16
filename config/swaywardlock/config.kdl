@@ -26,6 +26,7 @@ ring-indicator {
     glow 12
     radius 144
     thickness 24
+    position 0 -60   // 중앙에서 아래로 60px (양수=위 규칙)
     show-caps-lock-text false
     font "Cantarelle Regular"
     colors {
