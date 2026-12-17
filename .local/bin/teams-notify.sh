@@ -40,7 +40,7 @@ STYLE="${TEAMS_NOTIFY_STYLE:-}"
 if [[ -z "$STYLE" ]]; then
   case "$URL" in
     *webhook.office.com*) STYLE="card" ;;
-    *logic.azure.com*|*workflow*|*powerautomate*) STYLE="adaptive" ;;
+    *logic.azure.com*|*workflow*|*powerautomate*|*powerplatform.com*) STYLE="adaptive" ;;
     *) STYLE="card" ;;
   esac
 fi
