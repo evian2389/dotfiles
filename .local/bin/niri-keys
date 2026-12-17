@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""niri binds 검색/실행기: config.kdl의 binds를 fuzzel로 퍼지검색해 실행한다.
+
+- spawn 바인딩 → 실제 실행 (niri msg action spawn)
+- 내장 액션 바인딩 → niri msg action 으로 실행
+- --list: fuzzel 없이 파싱 결과만 출력 (검증용)
+"""
+import re
+import shlex
+import subprocess
+import sys
+
+CFG = "/home/jongho3/dotfiles/config/niri/config.kdl"
+SEP = " — "
+
+
+def parse_binds():
+    text = open(CFG, encoding="utf-8").read()
+    m = re.search(r"^binds \{(.*?)^\}", text, re.S | re.M)
+    body = m.group(1) if m else ""
+    out = []
+    for mm in re.finditer(
+        r'^\s*((?:Mod|Super|XF86|Print|Compose|Wheel)[^\s{]*)\s*'
+        r'(?:hotkey-overlay-title="([^"]*)")?\s*\{(.*?)\}',
+        body,
+        re.M | re.S,
+    ):
+        keys, title, inner = mm.group(1), mm.group(2), mm.group(3).strip()
+        first = inner.split(";")[0].strip()
+        if not first:
+            continue
+        label = title if title else first
+        out.append((keys, label, first))
+    return out
+
+
+def run_selected(entry):
+    for keys, label, first in parse_binds():
+        if f"{keys}{SEP}{label}" == entry:
+            tokens = shlex.split(first)
+            if tokens[0] == "spawn":
+                args = ["niri", "msg", "action", "spawn", "--", *tokens[1:]]
+            else:
+                args = ["niri", "msg", "action", *tokens]
+            try:
+                subprocess.run(args, check=False)
+            except FileNotFoundError:
+                pass
+            return
+
+
+def main():
+    binds = parse_binds()
+    entries = [f"{k}{SEP}{l}" for k, l, _ in binds]
+    if "--list" in sys.argv:
+        print("\n".join(entries))
+        return
+    try:
+        p = subprocess.run(
+            ["fuzzel", "--dmenu", "--prompt", "keybind > "],
+            input="\n".join(entries),
+            text=True,
+            capture_output=True,
+        )
+    except FileNotFoundError:
+        sys.exit("fuzzel not found")
+    if p.returncode != 0 or not p.stdout.strip():
+        return
+    run_selected(p.stdout.strip())
+
+
+if __name__ == "__main__":
+    main()

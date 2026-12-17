@@ -122,6 +122,7 @@ workspace "stash" { }
 binds {
     // Shortcuts Panel
     Mod+Shift+Slash { show-hotkey-overlay; }
+    Mod+Slash hotkey-overlay-title="Keybind Search (fuzzel)" { spawn "/home/jongho3/dotfiles/.local/bin/niri-keys"; }
     // Mod + Grave (숫자 1 왼쪽의 ` 키)로 Alacritty 스크래치패드 토글
     // Mod+T { spawn "nirius" "scratchpad-show"; }
     // Mod+GRAVE { spawn "nirius" "scratchpad-toggle"; }
