@@ -83,3 +83,6 @@ export PATH="/home/jongho3/.local/bin:$PATH"
 source /home/jongho3/.config/broot/launcher/bash/br
 
 export PATH="/home/jongho3/dotfiles/.local/bin:$PATH" # pi-agent-rust installer PATH
+
+# Node(fetch/undici)가 시스템 CA 번들을 신뢰하도록 — 사내 프록시 TLS 인스펙션 환경 필수
+grep -q NODE_EXTRA_CA_CERTS ~/.zshrc || export NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
