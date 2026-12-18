@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+# Suppress the LG Gram WMI hotkeys device (LGEX0820, /dev/input/eventN) while
+# the session is locked. On every display power-off the WMI emits a phantom
+# key press (KEY code=240, KEY_UNKNOWN) which niri treats as user activity
+# and wakes the monitors ~0.1s later, so the display never stays off.
+# EVIOCGRAB makes this process the exclusive reader, so niri/libinput never
+# sees those events. The kernel releases the grab when this process exits
+# (also on kill); we exit on our own as soon as swaywardlock is gone.
+import fcntl, os, subprocess, sys, time
+
+LOG = os.environ.get("SW_GRAB_LOG", "/tmp/lgwmi-grab.log")
+EVIOCGRAB = 0x40044590  # _IOW('E', 0x90, int)
+
+
+def log(msg):
+    with open(LOG, "a") as f:
+        f.write(time.strftime("[%F %T] ") + msg + "\n")
+
+
+def find_wmi_event_node():
+    for ev in sorted(os.listdir("/sys/class/input")):
+        if not ev.startswith("event"):
+            continue
+        try:
+            with open(f"/sys/class/input/{ev}/device/name") as f:
+                if f.read().strip() == "LG WMI hotkeys":
+                    return f"/dev/input/{ev}"
+        except OSError:
+            continue
+    return None
+
+
+def main():
+    dev = find_wmi_event_node()
+    if dev is None:
+        log("LG WMI hotkeys device not found - exiting")
+        return 1
+    try:
+        fd = os.open(dev, os.O_RDONLY | os.O_NONBLOCK)
+    except (PermissionError, FileNotFoundError) as e:
+        log(f"cannot open {dev}: {e} (add user to 'input' group)")
+        return 1
+    try:
+        fcntl.ioctl(fd, EVIOCGRAB, 1)
+    except OSError as e:
+        log(f"grab failed on {dev}: {e}")
+        return 1
+    log(f"grabbed {dev}")
+    try:
+        while subprocess.run(["pgrep", "-x", "swaywardlock"],
+                             stdout=subprocess.DEVNULL).returncode == 0:
+            time.sleep(1)
+            try:
+                os.read(fd, 4096)  # drain events so the kernel buffer stays empty
+            except BlockingIOError:
+                pass
+    finally:
+        try:
+            fcntl.ioctl(fd, EVIOCGRAB, 0)
+        except OSError:
+            pass
+        os.close(fd)
+    log("released (swaywardlock gone)")
+    return 0
+
+
+sys.exit(main())
